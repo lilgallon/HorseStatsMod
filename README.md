@@ -26,7 +26,7 @@ Supported versions:
 Display detailed statistics for **Horses, Donkeys, Mules, and Llamas**:
 
 * **HUD Display:** View stats instantly while riding via the action bar.
-* **Inventory Integration:** See precise values directly inside the horse's inventory screen.
+* **Inventory Integration:** See precise values in a panel next to the horse's inventory screen, styled by your resource packs.
 * **Above-Head Display:** See the stats floating above the mount you are looking at, or above every nearby mount.
 * **Min/Max Comparison:** Compare your mount's stats against the game's theoretical limits.
 * **Color-Coded Feedback:** Quickly identify high-quality stats (Green) versus poor ones (Red).

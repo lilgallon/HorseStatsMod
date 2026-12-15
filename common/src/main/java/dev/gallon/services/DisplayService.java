@@ -7,9 +7,12 @@ import dev.gallon.domain.I18nKeys;
 import dev.gallon.domain.ModConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Vector2f;
 
@@ -19,33 +22,153 @@ import java.util.Optional;
 
 public class DisplayService {
 
+    /**
+     * Vanilla's nine-sliced potion effect background, so the panel follows the active resource packs.
+     */
+    private static final Identifier PANEL_SPRITE = Identifier.withDefaultNamespace("container/inventory/effect_background");
+    /**
+     * Space between the container and the panel, like the potion effects in the player inventory.
+     */
+    public static final int PANEL_GAP = 2;
+    private static final int PANEL_PADDING = 7;
+    private static final int PANEL_LINE_HEIGHT = 10;
+
+    private record PanelLine(@NotNull Component text, @NotNull List<Component> tooltip) {
+    }
+
+    /**
+     * Renders the statistics of the mount whose inventory is open. The graphics pose must be relative to the top left
+     * corner of the container, and so are the given mouse coordinates.
+     *
+     * @param containerWidth      width of the container's background image
+     * @param availableRightWidth room left between the panel's position and the right edge of the screen
+     */
     public static void displayContainerStats(
             @NotNull GuiGraphicsExtractor guiGraphics,
             @NotNull ModConfig config,
             @NotNull HorseStats stats,
             int containerWidth,
+            int availableRightWidth,
             int containerMouseX,
             int containerMouseY
     ) {
+        boolean panelDisplayed = config.getDisplayStatsInInventory() && displayStatsPanel(
+                guiGraphics, config, stats, containerWidth + PANEL_GAP, availableRightWidth, containerMouseX, containerMouseY
+        );
 
-
-        if (config.getDisplayStatsInInventory()) {
-            displayStatsAndHoveringTexts(
-                    guiGraphics, config, stats, containerMouseX, containerMouseY
-            );
-
-            switch (config.getGroupedStats()) {
-                case GroupedKind.GROUPED :    // when stats are grouped, we want to popup showing the details stats anyway
-                    displayStatsInHoveringText( guiGraphics, config, stats, containerWidth, containerMouseX, containerMouseY);
-                break;
-                default:
-                break;
-            }
-        } else {
-            displayStatsInHoveringText(
-                    guiGraphics, config, stats, containerWidth, containerMouseX, containerMouseY
-            );
+        // Without the panel, the statistics are still available by hovering the mount's name
+        if (!panelDisplayed) {
+            displayStatsInHoveringText(guiGraphics, config, stats, containerWidth, containerMouseX, containerMouseY);
         }
+    }
+
+    /**
+     * Draws the statistics in a panel next to the right side of the container, like the potion effects next to the
+     * player inventory, so that they never overlap the mount's name.
+     *
+     * @return false when the screen is too narrow to display the panel
+     */
+    private static boolean displayStatsPanel(
+            @NotNull GuiGraphicsExtractor guiGraphics,
+            @NotNull ModConfig config,
+            @NotNull HorseStats stats,
+            int x0,
+            int availableWidth,
+            int containerMouseX,
+            int containerMouseY
+    ) {
+        Font font = Minecraft.getInstance().font;
+        List<PanelLine> lines = buildPanelLines(config, stats);
+        int textWidth = lines.stream().mapToInt(line -> font.width(line.text())).max().orElse(0);
+        int width = textWidth + 2 * PANEL_PADDING;
+        int height = lines.size() * PANEL_LINE_HEIGHT + 2 * PANEL_PADDING - 2;
+        if (lines.isEmpty() || width > availableWidth) {
+            return false;
+        }
+
+        final int y0 = 0;
+        guiGraphics.blitSprite(GuiPipeline.TEXTURED, PANEL_SPRITE, x0, y0, width, height);
+
+        for (int i = 0; i < lines.size(); i++) {
+            PanelLine line = lines.get(i);
+            int textY = y0 + PANEL_PADDING + i * PANEL_LINE_HEIGHT;
+            guiGraphics.text(font, line.text(), x0 + PANEL_PADDING, textY, 0xFFFFFFFF);
+
+            if (!line.tooltip().isEmpty() && posInRect(
+                    containerMouseX, containerMouseY, x0, textY - 1, width, PANEL_LINE_HEIGHT - 1
+            )) {
+                drawHoveringText(guiGraphics, containerMouseX, containerMouseY, line.tooltip());
+            }
+        }
+
+        return true;
+    }
+
+    private static @NotNull List<PanelLine> buildPanelLines(@NotNull ModConfig config, @NotNull HorseStats stats) {
+        final boolean percentage = config.getDisplayStatsInPercentage();
+        List<PanelLine> lines = new ArrayList<>();
+
+        if (config.getGroupedStats() == GroupedKind.GROUPED) {
+            // The details are not displayed, so they are available by hovering the grouped statistic
+            lines.add(new PanelLine(
+                    Component.literal(
+                            I18n.get(I18nKeys.STATS) + ": " +
+                                    getColorTextFormat(config, stats.getGroupedStats(), 0, 100) + stats.getGroupedStatsStr()
+                    ),
+                    buildDetailedStatsLines(config, stats)
+            ));
+        } else {
+            lines.add(new PanelLine(
+                    buildStatLine(config, I18nKeys.HEALTH, stats.health(), stats.minHealth(), stats.maxHealth(), stats.getHealthStr(percentage)),
+                    percentage ? List.of() : buildStatDetails(
+                            config.getColoredStats(),
+                            I18n.get(I18nKeys.HEALTH) + " (" + I18n.get(I18nKeys.HEALTH) + "):",
+                            stats.minHealth().toString(), stats.maxHealth().toString(),
+                            I18n.get(I18nKeys.PLAYER) + ": 20"
+                    )
+            ));
+            lines.add(new PanelLine(
+                    buildStatLine(config, I18nKeys.JUMP_HEIGHT, stats.jumpHeight(), stats.minJumpHeight(), stats.maxJumpHeight(), stats.getJumpHeightStr(percentage)),
+                    percentage ? List.of() : buildStatDetails(
+                            config.getColoredStats(),
+                            I18n.get(I18nKeys.JUMP_HEIGHT) + " (" + I18n.get(I18nKeys.BLOCKS) + "):",
+                            stats.minJumpHeight().toString(), stats.maxJumpHeight().toString(),
+                            I18n.get(I18nKeys.PLAYER) + ": 1.25"
+                    )
+            ));
+            lines.add(new PanelLine(
+                    buildStatLine(config, I18nKeys.SPEED, stats.speed(), stats.minSpeed(), stats.maxSpeed(), stats.getSpeedStr(percentage)),
+                    percentage ? List.of() : buildStatDetails(
+                            config.getColoredStats(),
+                            I18n.get(I18nKeys.SPEED) + " (" + I18n.get(I18nKeys.METERS_PER_SECONDS) + "):",
+                            stats.minSpeed().toString(), stats.maxSpeed().toString(),
+                            I18n.get(I18nKeys.PLAYER) + ": 4.317 (" + I18n.get(I18nKeys.WALK) + ")",
+                            I18n.get(I18nKeys.PLAYER) + ": 5.612 (" + I18n.get(I18nKeys.SPRINT) + ")",
+                            I18n.get(I18nKeys.PLAYER) + ": 7.143 (" + I18n.get(I18nKeys.SPRINT) + "+" + I18n.get(I18nKeys.JUMP_HEIGHT) + ")"
+                    )
+            ));
+            stats.slots().ifPresent(slots -> lines.add(new PanelLine(
+                    buildStatLine(config, I18nKeys.SLOTS, slots, stats.minSlots(), stats.maxSlots(), stats.getSlotsStr(percentage)),
+                    List.of()
+            )));
+
+            if (config.getGroupedStats() == GroupedKind.GROUPED_AND_INDIVIDUAL) {
+                lines.add(new PanelLine(
+                        Component.literal(
+                                I18n.get(I18nKeys.OVERALL) + ": " +
+                                        getColorTextFormat(config, stats.getGroupedStats(), 0, 100) + stats.getGroupedStatsStr()
+                        ),
+                        List.of()
+                ));
+            }
+        }
+
+        stats.owner().ifPresent(owner -> lines.add(new PanelLine(
+                Component.literal(I18n.get(I18nKeys.OWNER) + ": " + owner),
+                List.of()
+        )));
+
+        return lines;
     }
 
     private static void displayStatsInHoveringText(
@@ -62,252 +185,45 @@ public class DisplayService {
         final int RW = containerWidth - 6;
         final int RH = 14;
 
-        // no min max when using percentage, it makes no sense
-        final DisplayMinMax displayMinMax = config.getDisplayStatsInPercentage() ? DisplayMinMax.DISABLED : config.getDisplayMinMax();
-        final boolean displayMin = displayMinMax == DisplayMinMax.MIN_AND_MAX || displayMinMax == DisplayMinMax.MIN_ONLY;
-        final boolean displayMax = displayMinMax == DisplayMinMax.MIN_AND_MAX || displayMinMax == DisplayMinMax.MAX_ONLY;
-        final String red = config.getColoredStats() ? ChatFormatting.RED.toString() : "";
-        final String green = config.getColoredStats() ? ChatFormatting.GREEN.toString() : "";
-        final String reset = config.getColoredStats() ? ChatFormatting.RESET.toString() : "";
         if (posInRect(containerMouseX, containerMouseY, RX, RY, RW, RH)) {
-            List<Component> textLines = new ArrayList<>();
-
-            // Health
-            textLines.add(
-                    Component.literal(
-                            I18n.get(I18nKeys.HEALTH) + ": " +
-                                    (displayMin ? (red + stats.minHealth() + reset + "/") : "") +
-                                    getColorTextFormat(config, stats.health(), stats.minHealth(), stats.maxHealth()) + stats.getHealthStr(config.getDisplayStatsInPercentage()) +
-                                    (displayMax ? (reset + "/" + green + stats.maxHealth()) : "")
-                    )
-            );
-
-            // Jump height
-            textLines.add(
-                    Component.literal(
-                            I18n.get(I18nKeys.JUMP_HEIGHT) + ": " +
-                                    (displayMin ? (red + stats.minJumpHeight() + reset + "/") : "") +
-                                    getColorTextFormat(config, stats.jumpHeight(), stats.minJumpHeight(), stats.maxJumpHeight()) + stats.getJumpHeightStr(config.getDisplayStatsInPercentage()) +
-                                    (displayMax ? (reset + "/" + green + stats.maxJumpHeight()) : "")
-                    )
-            );
-
-            // Speed
-            textLines.add(
-                    Component.literal(
-                            I18n.get(I18nKeys.SPEED) + ": " +
-                                    (displayMin ? (red + stats.minSpeed() + reset + "/") : "") +
-                                    getColorTextFormat(config, stats.speed(), stats.minSpeed(), stats.maxSpeed()) + stats.getSpeedStr(config.getDisplayStatsInPercentage()) +
-                                    (displayMax ? (reset + "/" + green + stats.maxSpeed()) : "")
-                    )
-            );
-
-            // Slots
-            if (stats.slots().isPresent()) {
-                textLines.add(
-                        Component.literal(
-                                I18n.get(I18nKeys.SLOTS) + ": " +
-                                        (displayMin ? (red + stats.minSlots() + reset + "/") : "") +
-                                        getColorTextFormat(config, stats.slots().get(), stats.minSlots(), stats.maxSlots()) + stats.getSlotsStr(config.getDisplayStatsInPercentage()) +
-                                        (displayMax ? (reset + "/" + green + stats.maxSlots()) : "")
-                        )
-                );
-            }
-
-            // Owner
-            if (stats.owner().isPresent()) {
-                textLines.add(
-                        Component.literal(
-                                I18n.get(I18nKeys.OWNER) + ": " + stats.owner().get() +
-                                        reset
-                        )
-                );
-            }
-
-            drawHoveringText(
-                    guiGraphics,
-                    containerMouseX,
-                    containerMouseY,
-                    textLines
-            );
+            drawHoveringText(guiGraphics, containerMouseX, containerMouseY, buildDetailedStatsLines(config, stats));
         }
     }
 
-    private static void displayStatsAndHoveringTexts(
-            @NotNull GuiGraphicsExtractor guiGraphics,
-            @NotNull ModConfig config,
-            @NotNull HorseStats stats,
-            int containerMouseX,
-            int containerMouseY
+    private static @NotNull List<Component> buildDetailedStatsLines(@NotNull ModConfig config, @NotNull HorseStats stats) {
+        final boolean percentage = config.getDisplayStatsInPercentage();
+        List<Component> textLines = new ArrayList<>();
+        textLines.add(buildStatLine(config, I18nKeys.HEALTH, stats.health(), stats.minHealth(), stats.maxHealth(), stats.getHealthStr(percentage)));
+        textLines.add(buildStatLine(config, I18nKeys.JUMP_HEIGHT, stats.jumpHeight(), stats.minJumpHeight(), stats.maxJumpHeight(), stats.getJumpHeightStr(percentage)));
+        textLines.add(buildStatLine(config, I18nKeys.SPEED, stats.speed(), stats.minSpeed(), stats.maxSpeed(), stats.getSpeedStr(percentage)));
+        stats.slots().ifPresent(slots -> textLines.add(
+                buildStatLine(config, I18nKeys.SLOTS, slots, stats.minSlots(), stats.maxSlots(), stats.getSlotsStr(percentage))
+        ));
+        stats.owner().ifPresent(owner -> textLines.add(
+                Component.literal(I18n.get(I18nKeys.OWNER) + ": " + owner)
+        ));
+        return textLines;
+    }
+
+    private static @NotNull List<Component> buildStatDetails(
+            boolean coloredStats,
+            @NotNull String title,
+            @NotNull String min,
+            @NotNull String max,
+            @NotNull String... notes
     ) {
-        // The boxes positions (x,y) and dimensions (w,h) defining when to display the hovering text relative to the
-        // top left of the container
-        int rx;
-        int ry = 6;
-        int rw = 29;
-        int rh = 11;
-
-        // dirty, should be refactored, but I had to be fast for release
-        boolean drawHealth = false;
-        boolean drawJump = false;
-        boolean drawSpeed = false;
-
-        // Starts at x=60 by displaying "Stats:" (if it fits the GUI)
-        if (config.getGroupedStats() == GroupedKind.GROUPED_AND_INDIVIDUAL) {
-            rx = 44;
-            // 6 is the maximum number of letters for "Stats" to be displayed, because otherwise it overlaps with
-            // the horse's name
-
-            // It is possible to open the GUI without riding a horse!
-            if (stats.name().length() <= 6) {
-                drawText(guiGraphics, I18n.get(I18nKeys.STATS) + ":", rx, ry, 0Xff444444);
-            }
-        } else {
-            rx = 60;
-            // 7 is the maximum number of letters for "Stats" to be displayed, because otherwise it overlaps with
-            // the horse's name
-
-            // It is possible to open the GUI without riding a horse!
-            if (stats.name().length() <= 8) {
-                drawText(guiGraphics, I18n.get(I18nKeys.STATS) + ":", rx, ry, 0Xff444444);
-            }
+        List<Component> textLines = new ArrayList<>();
+        textLines.add(Component.literal(title));
+        textLines.add(Component.literal(
+                (coloredStats ? ChatFormatting.RED.toString() : "") + I18n.get(I18nKeys.MIN) + ": " + min
+        ));
+        textLines.add(Component.literal(
+                (coloredStats ? ChatFormatting.GREEN.toString() : "") + I18n.get(I18nKeys.MAX) + ": " + max
+        ));
+        for (String note : notes) {
+            textLines.add(Component.literal(note));
         }
-
-
-        switch (config.getGroupedStats()) {
-            case GroupedKind.GROUPED :
-                rx += 33;
-                drawText(guiGraphics,
-                    stats.getGroupedStatsStr(),
-                    rx, ry,
-                    config.getColoredStats() ? getColorHex(stats.getGroupedStats(), 0, 100) : 0Xff444444
-                );
-            break;
-            case GroupedKind.INDIVIDUAL :
-                // Health (30 units shift to the right)
-                rx += 33;
-                drawText(guiGraphics,
-                        stats.getHealthStr(config.getDisplayStatsInPercentage()),
-                        rx, ry,
-                        config.getColoredStats() ? getColorHex(stats.health(), stats.minHealth(), stats.maxHealth()) : 0Xff444444
-                );
-                if (posInRect(containerMouseX, containerMouseY, rx - 2, ry - 2, rw-8, rh)) { // -8 because max is xx and not xx.xx
-                    drawHealth = true;
-                }
-
-                // Jump (30 units shift to the right as well)
-                rx += (config.getDisplayStatsInPercentage() ? 22 : 16);
-                drawText(guiGraphics,
-                        stats.getJumpHeightStr(config.getDisplayStatsInPercentage()),
-                        rx, ry,
-                        config.getColoredStats() ? getColorHex(stats.jumpHeight(), stats.minJumpHeight(), stats.maxJumpHeight()) : 0Xff444444
-                );
-                if (posInRect(containerMouseX, containerMouseY, rx - 2, ry - 2, rw, rh)) {
-                    drawJump = true;
-                }
-
-                // Speed (24 units shift to the right, not the same as before because jump max is x.xx and not xx.xx)
-                rx += 24;
-                drawText(guiGraphics,
-                        stats.getSpeedStr(config.getDisplayStatsInPercentage()),
-                        rx, ry,
-                        config.getColoredStats() ? getColorHex(stats.speed(), stats.minSpeed(), stats.maxSpeed()) : 0Xff444444
-                );
-                if (posInRect(containerMouseX, containerMouseY, rx - 2, ry - 2, rw, rh)) {
-                    drawSpeed = true;
-                }
-            break;
-            case GroupedKind.GROUPED_AND_INDIVIDUAL :
-                // Individual part
-                // Health (33 units shift to the right)
-                rx += 33;
-                drawText(guiGraphics,
-                        stats.getHealthStr(config.getDisplayStatsInPercentage()),
-                        rx, ry,
-                        config.getColoredStats() ? getColorHex(stats.health(), stats.minHealth(), stats.maxHealth()) : 0Xff444444
-                );
-                if (posInRect(containerMouseX, containerMouseY, rx - 2, ry - 2, rw-8, rh)) { // -8 because max is xx and not xx.xx
-                    drawHealth = true;
-                }
-
-                // Jump (27 units shift to the right as well)
-                rx += (config.getDisplayStatsInPercentage() ? 22 : 16);
-                drawText(guiGraphics,
-                        stats.getJumpHeightStr(config.getDisplayStatsInPercentage()),
-                        rx, ry,
-                        config.getColoredStats() ? getColorHex(stats.jumpHeight(), stats.minJumpHeight(), stats.maxJumpHeight()) : 0Xff444444
-                );
-                if (posInRect(containerMouseX, containerMouseY, rx - 2, ry - 2, rw - 6, rh)) {
-                    drawJump = true;
-                }
-
-                // Speed (21 units shift to the right, not the same as before because jump max is x.xx and not xx.xx)
-                rx += (config.getDisplayStatsInPercentage() ? 22 : 24);
-                drawText(guiGraphics,
-                        stats.getSpeedStr(config.getDisplayStatsInPercentage()),
-                        rx, ry,
-                        config.getColoredStats() ? getColorHex(stats.speed(), stats.minSpeed(), stats.maxSpeed()) : 0Xff444444
-                );
-                if (posInRect(containerMouseX, containerMouseY, rx - 2, ry - 2, rw, rh)) {
-                    drawSpeed = true;
-                }
-
-                // Grouped part
-                // Overall (shift 26 units to the right)
-                rx += (config.getDisplayStatsInPercentage() ? 28 : 34);
-                drawText(guiGraphics,
-                    stats.getGroupedStatsStr(),
-                    rx, ry,
-                    config.getColoredStats() ? getColorHex(stats.getGroupedStats(), 0, 100) : 0Xff444444
-                );
-            break;
-            default:
-            break;
-        }
-
-        // owner
-        if (stats.owner().isPresent()) {
-            rx += (config.getDisplayStatsInPercentage() ? 24 : 30);
-            drawText(guiGraphics,
-                    stats.owner().get(),
-                    rx, ry,
-                    0Xff444444
-            );
-        }
-
-        if (config.getDisplayStatsInPercentage()) {
-            if (drawHealth) {
-                drawHoveringText(guiGraphics, containerMouseX, containerMouseY, I18n.get(I18nKeys.HEALTH));
-            } else if (drawJump) {
-                drawHoveringText(guiGraphics, containerMouseX, containerMouseY, I18n.get(I18nKeys.JUMP_HEIGHT));
-            } else if (drawSpeed) {
-                drawHoveringText(guiGraphics, containerMouseX, containerMouseY, I18n.get(I18nKeys.SPEED));
-            }
-        } else {
-            if (drawHealth) {
-                drawHoveringText(guiGraphics, containerMouseX, containerMouseY,
-                        config.getColoredStats(), I18n.get(I18nKeys.HEALTH) + " (" + I18n.get(I18nKeys.HEALTH) + "):",
-                        stats.minHealth().toString(), stats.maxHealth().toString(),
-                        I18n.get("horsestatsmod.player") + ": 20"
-                );
-            } else if (drawJump) {
-                drawHoveringText(guiGraphics,
-                        containerMouseX, containerMouseY,
-                        config.getColoredStats(), I18n.get(I18nKeys.JUMP_HEIGHT) + " (" + I18n.get("horsestatsmod.blocks") + "):",
-                        stats.minJumpHeight().toString(), stats.maxJumpHeight().toString(),
-                        I18n.get("horsestatsmod.player") + ": 1.25"
-                );
-            } else if (drawSpeed) {
-                drawHoveringText(guiGraphics,
-                        containerMouseX, containerMouseY,
-                        config.getColoredStats(), I18n.get(I18nKeys.SPEED) + " (" + I18n.get("horsestatsmod.meters_per_seconds") + "):",
-                        stats.minSpeed().toString(), stats.maxSpeed().toString(),
-                        I18n.get("horsestatsmod.player") + ": 4.317 (" + I18n.get("horsestatsmod.walk") + ")",
-                        I18n.get("horsestatsmod.player") + ": 5.612 (" + I18n.get("horsestatsmod.sprint") + ")",
-                        I18n.get("horsestatsmod.player") + ": 7.143 (" + I18n.get("horsestatsmod.sprint") + "+" + I18n.get(I18nKeys.JUMP_HEIGHT) + ")"
-                );
-            }
-        }
+        return textLines;
     }
 
     public static Component buildOverlayMessage(@NotNull ModConfig config, @NotNull HorseStats stats) {
@@ -475,57 +391,6 @@ public class DisplayService {
         }
     }
 
-    /**
-     * Renders some text with shadow. The position is relative to the current selected container. If none, it's relative
-     * to the screen.
-     *
-     * @param guiGraphics guiGraphics to draw
-     * @param text        the text that you want to write,
-     * @param x           the x position (from left to right),
-     * @param y           the y position (from top to bottom),
-     * @param color       the color in hex (00-FF), following this format: RRGGBB (R:red, G:green, B:blue). Ex: 0xFFFFFF
-     */
-    private static void drawText(GuiGraphicsExtractor guiGraphics, String text, int x, int y, int color) {
-        guiGraphics.text(
-                Minecraft.getInstance().font,
-                text,
-                x, y,
-                color,
-                false
-        );
-    }
-
-    private static void drawHoveringText(
-            GuiGraphicsExtractor guiGraphics,
-            int x,
-            int y,
-            boolean coloredStats,
-            String title,
-            String min,
-            String max,
-            String... notes
-    ) {
-        List<Component> textLines = new ArrayList<>();
-        textLines.add(Component.literal(title));
-        textLines.add(Component.literal(
-                (coloredStats ? ChatFormatting.RED.toString() : "") + I18n.get("horsestatsmod.min") + ": " + min
-        ));
-        textLines.add(Component.literal(
-                (coloredStats ? ChatFormatting.GREEN.toString() : "") + I18n.get("horsestatsmod.max") + ": " + max
-        ));
-        for (String note : notes) {
-            textLines.add(Component.literal(note));
-        }
-
-        drawHoveringText(guiGraphics, x, y, textLines);
-    }
-
-    private static void drawHoveringText(GuiGraphicsExtractor guiGraphics, int x, int y, String title) {
-        List<Component> textLines = new ArrayList<>();
-        textLines.add(Component.literal(title));
-        drawHoveringText(guiGraphics, x, y, textLines);
-    }
-
     private static void drawHoveringText(GuiGraphicsExtractor guiGraphics, int x, int y, List<Component> textLines) {
         // Deferred tooltips are extracted after the container pose has been restored.
         // Convert the local hover position to scaled screen coordinates while it is still available.
@@ -537,26 +402,6 @@ public class DisplayService {
                 Math.round(screenPosition.x),
                 Math.round(screenPosition.y)
         );
-    }
-
-    /**
-     * @param val the value
-     * @param min the min possible value
-     * @param max the max possible value
-     * @return a hex color according to the percentage of val in min/max
-     */
-    private static int getColorHex(double val, double min, double max) {
-        double p = getPercentage(val, min, max);
-
-        if (p <= 25) {
-            return 0xffd12300;
-        } else if (p > 25 && p <= 50) {
-            return 0xffd18800;
-        } else if (p > 50 && p <= 75) {
-            return 0xfffae314;
-        } else {
-            return 0xff77bf04;
-        }
     }
 
     /**

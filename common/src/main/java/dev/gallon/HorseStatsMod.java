@@ -6,6 +6,7 @@ import dev.gallon.domain.HorseStats;
 import dev.gallon.domain.InteractionKind;
 import dev.gallon.domain.ModConfig;
 import dev.gallon.mixins.HorseInventoryScreenAccessor;
+import dev.gallon.services.DisplayService;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
@@ -192,16 +193,17 @@ public final class HorseStatsMod {
             );
 
             if (containerHorseStats.isPresent()) {
-                int relativeMouseX = guiGraphics.mouseX() - horseInventoryScreenAccessor.getLeftPos();
-                int relativeMouseY = guiGraphics.mouseY() - horseInventoryScreenAccessor.getTopPos();
+                int leftPos = horseInventoryScreenAccessor.getLeftPos();
+                int containerWidth = horseInventoryScreenAccessor.getImageWidth();
 
                 displayContainerStats(
                         guiGraphics,
                         config,
                         containerHorseStats.get(),
-                        -(horseInventoryScreenAccessor.getLeftPos() * 2 - horseInventoryScreen.width),
-                        relativeMouseX,
-                        relativeMouseY
+                        containerWidth,
+                        horseInventoryScreen.width - (leftPos + containerWidth + DisplayService.PANEL_GAP),
+                        guiGraphics.mouseX() - leftPos,
+                        guiGraphics.mouseY() - horseInventoryScreenAccessor.getTopPos()
                 );
             }
         } catch (RuntimeException exception) {
