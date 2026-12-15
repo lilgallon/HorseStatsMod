@@ -37,10 +37,21 @@ Display detailed statistics for **Horses, Donkeys, Mules, and Llamas**:
 
 ## 📸 Screenshots
 
-|                                           Live HUD Stats                                            |                                                 Grouped Inventory Stats                                                 |                                                     Detailed Min/Max View                                                     |
-|:---------------------------------------------------------------------------------------------------:|:-----------------------------------------------------------------------------------------------------------------------:|:-----------------------------------------------------------------------------------------------------------------------------:|
-| ![Live Stats](https://github.com/lilgallon/HorseStatsMod/raw/main/.github/resources/live-stats.png) | ![Inventory Grouped](https://github.com/lilgallon/HorseStatsMod/raw/main/.github/resources/inventory-grouped-stats.png) | ![Inventory Individual](https://github.com/lilgallon/HorseStatsMod/raw/main/.github/resources/inventory-individual-stats.png) |
-|                                  *Real-time stats while mounting*                                   |                                            *Global score and quick overview*                                            |                                            *Detailed comparison with player speed*                                            |
+### In the world
+
+|                                           Live HUD Stats                                            |                                                Stats Above Mounts                                                 |
+|:---------------------------------------------------------------------------------------------------:|:-----------------------------------------------------------------------------------------------------------------:|
+| ![Live Stats](https://github.com/lilgallon/HorseStatsMod/raw/main/.github/resources/live-stats.png) | ![Stats Above Mounts](https://github.com/lilgallon/HorseStatsMod/raw/main/.github/resources/stats-over-head.png) |
+|                                  *Real-time stats while mounting*                                   |                                   *Stats floating above the mount you look at*                                    |
+
+### In the horse inventory
+
+The statistics are displayed in a panel next to the inventory, like the potion effects in the player inventory, and they follow your resource packs.
+
+|                                                       Detailed Min/Max View                                                       |                                                   Grouped and Individual Stats                                                   |                                                Grouped Stats                                                 |
+|:---------------------------------------------------------------------------------------------------------------------------------:|:--------------------------------------------------------------------------------------------------------------------------------:|:------------------------------------------------------------------------------------------------------------:|
+| ![Inventory Individual](https://github.com/lilgallon/HorseStatsMod/raw/main/.github/resources/inventory-individual-stats.png) | ![Inventory Grouped and Individual](https://github.com/lilgallon/HorseStatsMod/raw/main/.github/resources/inventory-grouped-stats.png) | ![Inventory Grouped](https://github.com/lilgallon/HorseStatsMod/raw/main/.github/resources/stats-in-percentage.png) |
+|                                   *Hover a statistic to compare it with its limits and the player*                                   |                                            *Each statistic in percentage, plus the overall score*                                            |                                   *Global score, hover it for the details*                                   |
 
 ---
 
