@@ -51,7 +51,7 @@ public final class HorseStatsModForge {
                 ForgeLayeredDraw.POST_SLEEP_STACK,
                 STATS_OVERLAY,
                 ForgeLayeredDraw.HOTBAR_MESSAGE,
-                horseStatsMod::onRenderOverlayEvent
+                (guiGraphics, deltaTracker) -> horseStatsMod.onRenderOverlayEvent(guiGraphics)
         );
     }
 
@@ -65,12 +65,14 @@ public final class HorseStatsModForge {
 
     private void onRenderContainerScreenEvent(ContainerScreenEvent.Render.Foreground event) {
         if (event.getContainerScreen() instanceof HorseInventoryScreen horseInventoryScreen) {
-            horseStatsMod.onRenderHorseContainerEvent(
-                    horseInventoryScreen,
-                    event.getGuiGraphics(),
-                    event.getMouseX(),
-                    event.getMouseY()
-            );
+            // The foreground event is fired once the container pose has been popped
+            event.getGuiGraphics().pose().pushMatrix();
+            try {
+                event.getGuiGraphics().pose().translate(event.getContainerScreen().getGuiLeft(), event.getContainerScreen().getGuiTop());
+                horseStatsMod.onRenderHorseContainerEvent(horseInventoryScreen, event.getGuiGraphics());
+            } finally {
+                event.getGuiGraphics().pose().popMatrix();
+            }
         }
     }
 

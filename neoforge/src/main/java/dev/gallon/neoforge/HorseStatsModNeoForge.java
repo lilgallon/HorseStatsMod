@@ -15,10 +15,10 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.jetbrains.annotations.NotNull;
@@ -39,14 +39,14 @@ public final class HorseStatsModNeoForge {
         NeoForge.EVENT_BUS.addListener(this::onRenderContainerScreenEvent);
         NeoForge.EVENT_BUS.addListener(this::onInteractionKeyMappingTriggered);
         NeoForge.EVENT_BUS.addListener(this::onClientTick);
-        container.getEventBus().addListener(this::onRegisterGuiLayers);
+        container.getEventBus().addListener(this::onRegisterHudLayers);
         container.registerConfig(ModConfig.Type.CLIENT, TheModConfig.CLIENT_SPEC);
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
     }
 
-    private void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
+    private void onRegisterHudLayers(RegisterHudLayersEvent event) {
         event.registerAbove(
-                VanillaGuiLayers.OVERLAY_MESSAGE,
+                VanillaHudLayers.OVERLAY_MESSAGE,
                 STATS_OVERLAY,
                 horseStatsMod::onRenderOverlayEvent
         );
@@ -74,12 +74,7 @@ public final class HorseStatsModNeoForge {
                         screenAccessor.getTopPos()
                 );
 
-                horseStatsMod.onRenderHorseContainerEvent(
-                        horseInventoryScreen,
-                        event.getGuiGraphics(),
-                        event.getMouseX(),
-                        event.getMouseY()
-                );
+                horseStatsMod.onRenderHorseContainerEvent(horseInventoryScreen, event.getGuiGraphics());
             } finally {
                 event.getGuiGraphics().pose().popMatrix();
             }

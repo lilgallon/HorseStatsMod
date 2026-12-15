@@ -6,7 +6,6 @@ import dev.gallon.domain.HorseStats;
 import dev.gallon.domain.I18nKeys;
 import dev.gallon.domain.ModConfig;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.language.I18n;
@@ -448,10 +447,9 @@ public class DisplayService {
     public static void renderOverlayMessage(
             @NotNull GuiGraphicsExtractor guiGraphics,
             @NotNull Component message,
-            int remainingTicks,
-            @NotNull DeltaTracker deltaTracker
+            int remainingTicks
     ) {
-        float time = remainingTicks - deltaTracker.getGameTimeDeltaPartialTick(false);
+        float time = remainingTicks - guiGraphics.deltaTracker().getGameTimeDeltaPartialTick(false);
         int alpha = Math.min(255, (int) (time * 255.0F / 20.0F));
         if (alpha <= 0) {
             return;

@@ -38,7 +38,7 @@ public final class HorseStatsModFabric implements ClientModInitializer {
         ScreenEvents.BEFORE_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof HorseInventoryScreen) {
                 // Schedule tooltips before Screen extracts its deferred elements.
-                ScreenEvents.afterForeground(screen).register((horseScreen, guiGraphics, mouseX, mouseY, tickDelta) -> {
+                ScreenEvents.afterForeground(screen).register((horseScreen, guiGraphics) -> {
                     guiGraphics.pose().pushMatrix();
                     try {
                         guiGraphics.pose().translate(
@@ -46,12 +46,7 @@ public final class HorseStatsModFabric implements ClientModInitializer {
                                 ((AbstractContainerScreenAccessor) horseScreen).getTopPos()
                         );
 
-                        horseStatsMod.onRenderHorseContainerEvent(
-                                (HorseInventoryScreen) horseScreen,
-                                guiGraphics,
-                                mouseX,
-                                mouseY
-                        );
+                        horseStatsMod.onRenderHorseContainerEvent((HorseInventoryScreen) horseScreen, guiGraphics);
                     } finally {
                         guiGraphics.pose().popMatrix();
                     }

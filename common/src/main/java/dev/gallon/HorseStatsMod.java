@@ -7,7 +7,6 @@ import dev.gallon.domain.InteractionKind;
 import dev.gallon.domain.ModConfig;
 import dev.gallon.mixins.HorseInventoryScreenAccessor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
 import net.minecraft.network.chat.Component;
@@ -149,10 +148,7 @@ public final class HorseStatsMod {
         return entityHit != null && entityHit.getEntity() instanceof AbstractHorse horse ? horse : null;
     }
 
-    public void onRenderOverlayEvent(
-            @NotNull GuiGraphicsExtractor guiGraphics,
-            @NotNull DeltaTracker deltaTracker
-    ) {
+    public void onRenderOverlayEvent(@NotNull GuiGraphicsExtractor guiGraphics) {
         if (!overlayDisplayEnabled) {
             return;
         }
@@ -161,8 +157,7 @@ public final class HorseStatsMod {
             overlayState.message().ifPresent(message -> renderOverlayMessage(
                     guiGraphics,
                     message,
-                    overlayState.remainingTicks(),
-                    deltaTracker
+                    overlayState.remainingTicks()
             ));
         } catch (RuntimeException exception) {
             overlayDisplayEnabled = false;
@@ -171,11 +166,12 @@ public final class HorseStatsMod {
         }
     }
 
+    /**
+     * @param guiGraphics graphics whose pose is relative to the top left corner of the container
+     */
     public void onRenderHorseContainerEvent(
-            HorseInventoryScreen horseInventoryScreen,
-            GuiGraphicsExtractor guiGraphics,
-            int mouseX,
-            int mouseY
+            @NotNull HorseInventoryScreen horseInventoryScreen,
+            @NotNull GuiGraphicsExtractor guiGraphics
     ) {
         if (!inventoryDisplayEnabled) {
             return;
@@ -196,8 +192,8 @@ public final class HorseStatsMod {
             );
 
             if (containerHorseStats.isPresent()) {
-                int relativeMouseX = mouseX - horseInventoryScreenAccessor.getLeftPos();
-                int relativeMouseY = mouseY - horseInventoryScreenAccessor.getTopPos();
+                int relativeMouseX = guiGraphics.mouseX() - horseInventoryScreenAccessor.getLeftPos();
+                int relativeMouseY = guiGraphics.mouseY() - horseInventoryScreenAccessor.getTopPos();
 
                 displayContainerStats(
                         guiGraphics,
