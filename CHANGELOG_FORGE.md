@@ -1,10 +1,10 @@
-## Version 3.6.1 Forge
+## Version 3.7.0 Forge
 
-_supports Minecraft 26.3.x_
+_supports Minecraft 26.4.x_
 
 Tested loader:
-- Forge `66.1.5` (client and dedicated server).
+- Forge `67.0.5` (client and dedicated server).
 
 Changes:
-- Fixed horse jump height calculator (it was imprecise in some cases) - [@kazyofloof](https://github.com/kazyofloof)
-- Raised the minimum supported Forge version to `66.1.5`.
+- Ported the mod to Minecraft 26.4.
+- The statistics in the horse inventory are now displayed in a panel next to the inventory, like the potion effects in the player inventory, so they no longer overlap long horse names. The panel follows resource packs, and the statistics are still shown when hovering the horse name if the screen is too narrow for it.

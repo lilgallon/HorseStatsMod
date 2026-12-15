@@ -1,10 +1,10 @@
-## Version 3.6.1 NeoForge
+## Version 3.7.0 NeoForge
 
-_supports Minecraft 26.3.x_
+_supports Minecraft 26.4.x_
 
 Tested loader:
-- NeoForge `26.3.0.101` (client and dedicated server).
+- NeoForge `26.4.0.34-beta` (client and dedicated server).
 
 Changes:
-- Fixed horse jump height calculator (it was imprecise in some cases) - [@kazyofloof](https://github.com/kazyofloof)
-- Raised the minimum supported NeoForge version to `26.3.0.101`.
+- Ported the mod to Minecraft 26.4.
+- The statistics in the horse inventory are now displayed in a panel next to the inventory, like the potion effects in the player inventory, so they no longer overlap long horse names. The panel follows resource packs, and the statistics are still shown when hovering the horse name if the screen is too narrow for it.
