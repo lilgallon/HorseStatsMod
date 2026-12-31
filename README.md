@@ -16,7 +16,7 @@ Supported versions:
 - Forge: 1.15 to 1.21.1, and 26.2.x and future versions
 - NeoForge: 1.21.1 and future versions
 - Fabric: 1.21.1 and future versions
-- Supported Languages: 🇫🇷 🇺🇸 🇵🇱 🇩🇪 🇯🇵 🇰🇷 🇷🇺
+- Supported Languages: 🇫🇷 🇺🇸 🇵🇱 🇩🇪 🇯🇵 🇰🇷 🇷🇺 🇹🇷
 - Supported Mods: all horse mods are supported
 
 ---
